@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useCallback, useMemo, Suspense } from "react";
 import { useSearchParams, useRouter } from "next/navigation";
 import Navbar from "@/components/Navbar";
 import NewsCard from "@/components/NewsCard";
@@ -18,9 +18,9 @@ const CATEGORY_LABELS = {
   entertainment: "Entertainment",
 };
 
-const MAX_PAGES = 10; // Cap total pages
+const MAX_PAGES = 10;
 const PAGE_SIZE = 9;
-const MAX_VISIBLE_PAGES = 5; // Max page buttons visible
+const MAX_VISIBLE_PAGES = 5;
 
 function Page2Content() {
   const searchParams = useSearchParams();
@@ -34,76 +34,76 @@ function Page2Content() {
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
 
-  const loadNews = async (page) => {
+  // Memoized loadNews - only depends on category (via closure) and PAGE_SIZE constant
+  const loadNews = useCallback(async (page) => {
     setIsLoading(true);
     setError(null);
     try {
       const data = await fetchNews(page, PAGE_SIZE, category);
 
-      // Clamp totalPages to max 10
-      const clampedTotalPages = Math.min(Math.max(1, Math.ceil(data.totalResults / PAGE_SIZE)), MAX_PAGES);
+      // Hard-cap totalPages: Math.min(Math.max(1, Math.ceil((Number(totalResults) || 9) / 9)), 10)
+      const totalRes = Number(data.totalResults) || PAGE_SIZE;
+      const clampedTotalPages = Math.min(Math.max(1, Math.ceil(totalRes / PAGE_SIZE)), MAX_PAGES);
 
       setArticles(data.articles);
       setTotalPages(clampedTotalPages);
-      setTotalResults(Math.min(data.totalResults, MAX_PAGES * PAGE_SIZE));
+      setTotalResults(Math.min(totalRes, MAX_PAGES * PAGE_SIZE));
       setCurrentPage(page);
     } catch (err) {
       setError("Failed to load news. Please try again.");
     } finally {
       setIsLoading(false);
     }
-  };
-
-  useEffect(() => {
-    loadNews(1);
   }, [category]);
 
-  const handleCategoryChange = (catId) => {
+  // Only refetch when category changes
+  useEffect(() => {
+    loadNews(1);
+  }, [loadNews]);
+
+  const handleCategoryChange = useCallback((catId) => {
     const params = new URLSearchParams(searchParams.toString());
     params.set("category", catId);
     params.set("page", "1");
     router.push(`/page-2?${params.toString()}`);
-  };
+  }, [searchParams, router]);
 
-  // Generate paginated page numbers with ellipsis - max 5 visible pages
-  const getPageNumbers = () => {
+  // Memoized page numbers - max 5 visible, fixed tiny array
+  const pageNumbers = useMemo(() => {
     const total = totalPages;
     if (total <= MAX_VISIBLE_PAGES) {
-      return Array.from({ length: total }, (_, i) => i + 1);
+      // Small fixed array: [1, 2, 3, ... total]
+      const arr = new Array(total);
+      for (let i = 0; i < total; i++) arr[i] = i + 1;
+      return arr;
     }
 
     const pages = [];
-    const half = Math.floor(MAX_VISIBLE_PAGES / 2);
+    const half = Math.floor(MAX_VISIBLE_PAGES / 2); // 2
 
     if (currentPage <= half + 1) {
-      // Near start: 1, 2, 3, 4, ..., total
+      // Near start: [1, 2, 3, 4, "..."]
       for (let i = 1; i <= MAX_VISIBLE_PAGES - 1; i++) {
         pages.push(i);
       }
       pages.push("...");
-      pages.push(total);
     } else if (currentPage >= total - half) {
-      // Near end: 1, ..., total-4, total-3, total-2, total-1, total
-      pages.push(1);
+      // Near end: ["...", total-3, total-2, total-1, total]
       pages.push("...");
       for (let i = total - (MAX_VISIBLE_PAGES - 2); i <= total; i++) {
         pages.push(i);
       }
     } else {
-      // Middle: 1, ..., current-1, current, current+1, ..., total
-      pages.push(1);
+      // Middle: ["...", current-1, current, current+1, "..."]
       pages.push("...");
       for (let i = currentPage - 1; i <= currentPage + 1; i++) {
         pages.push(i);
       }
       pages.push("...");
-      pages.push(total);
     }
 
     return pages;
-  };
-
-  const pageNumbers = getPageNumbers();
+  }, [currentPage, totalPages]);
 
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col">
@@ -169,27 +169,31 @@ function Page2Content() {
                 ←
               </button>
 
-              {pageNumbers.map((pageNum, index) => (
-                <React.Fragment key={index}>
-                  {pageNum === "..." ? (
-                    <span className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">…</span>
-                  ) : (
-                    <button
-                      onClick={() => loadNews(pageNum)}
-                      disabled={isLoading}
-                      className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
-                        pageNum === currentPage
-                          ? "bg-blue-600 text-white"
-                          : "text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
-                      }`}
-                      aria-label={`Page ${pageNum}`}
-                      aria-current={pageNum === currentPage ? "page" : undefined}
-                    >
-                      {pageNum}
-                    </button>
-                  )}
-                </React.Fragment>
-              ))}
+              {pageNumbers.map((pageNum, index) => {
+                if (pageNum === "...") {
+                  return (
+                    <span key={`ellipsis-${index}`} className="px-3 py-2 text-sm text-gray-500 dark:text-gray-400">
+                      …
+                    </span>
+                  );
+                }
+                return (
+                  <button
+                    key={`page-${pageNum}`}
+                    onClick={() => loadNews(pageNum)}
+                    disabled={isLoading}
+                    className={`px-4 py-2 text-sm font-medium rounded-md transition-colors ${
+                      pageNum === currentPage
+                        ? "bg-blue-600 text-white"
+                        : "text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-800 border border-gray-300 dark:border-gray-600 hover:bg-gray-50 dark:hover:bg-gray-700"
+                    }`}
+                    aria-label={`Page ${pageNum}`}
+                    aria-current={pageNum === currentPage ? "page" : undefined}
+                  >
+                    {pageNum}
+                  </button>
+                );
+              })}
 
               <button
                 onClick={() => loadNews(currentPage + 1)}
