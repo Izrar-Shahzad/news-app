@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 
 const NEWS_API_BASE = "https://newsapi.org/v2";
+const HN_API_BASE = "https://hn.algolia.com/api/v1";
 const DEFAULT_PAGE_SIZE = 5;
 
 // Mock data fallback - same as client-side
@@ -153,6 +154,61 @@ function hashCode(str) {
   return Math.abs(hash);
 }
 
+/**
+ * Fetch real live news from HackerNews Algolia API
+ * Maps HN stories to our standard article format
+ */
+async function fetchFromHackerNews(page = 1, pageSize = 5, category = "general") {
+  try {
+    // Use search_by_date for most recent stories
+    const endpoint = `${HN_API_BASE}/search_by_date`;
+    const params = new URLSearchParams({
+      tags: "story",
+      page: (page - 1).toString(),
+      hitsPerPage: pageSize.toString(),
+    });
+
+    const response = await fetch(`${endpoint}?${params}`, {
+      next: { revalidate: 300 }, // Cache for 5 minutes
+    });
+
+    if (!response.ok) {
+      throw new Error(`HackerNews API error: ${response.status}`);
+    }
+
+    const data = await response.json();
+    const hits = data.hits || [];
+
+    // Filter stories with titles and URLs
+    const validHits = hits.filter(hit => hit.title && hit.url);
+
+    const articles = validHits.map((hit, index) => ({
+      id: hit.objectID || hashCode(hit.url || hit.title),
+      title: hit.title,
+      description: hit.story_text
+        ? hit.story_text.slice(0, 200) + (hit.story_text.length > 200 ? "..." : "")
+        : "Hacker News story - click to read more",
+      url: hit.url,
+      urlToImage: null, // HN doesn't provide images
+      publishedAt: hit.created_at,
+      source: { name: "Hacker News" },
+    }));
+
+    return {
+      articles,
+      totalResults: data.nbHits || articles.length,
+      page,
+      pageSize,
+      totalPages: Math.ceil((data.nbHits || articles.length) / pageSize),
+      isMock: false,
+      source: "hackernews",
+    };
+  } catch (error) {
+    console.warn("HackerNews API fetch failed:", error.message);
+    return null;
+  }
+}
+
 function getMockFallback(category, page, pageSize, all) {
   if (all) {
     return getAllMockNews(category);
@@ -172,9 +228,14 @@ export async function GET(request) {
   // Get API key from server-side environment
   const apiKey = process.env.NEWS_API_KEY;
 
-  // If no API key, return mock data immediately
+  // If no API key, try HackerNews first, then mock
   if (!apiKey) {
-    console.warn("NEWS_API_KEY not configured, returning mock data");
+    console.warn("NEWS_API_KEY not configured, trying HackerNews fallback");
+    const hnResult = await fetchFromHackerNews(page, pageSize, category);
+    if (hnResult && hnResult.articles.length > 0) {
+      return NextResponse.json(hnResult);
+    }
+    console.warn("HackerNews also failed, returning mock data");
     return NextResponse.json(getMockFallback(category, page, pageSize, all));
   }
 
@@ -206,7 +267,14 @@ export async function GET(request) {
 
     if (!response.ok) {
       const error = await response.json().catch(() => ({}));
-      console.warn("NewsAPI error, falling back to mock data:", error.message || `Status ${response.status}`);
+      console.warn("NewsAPI error, trying HackerNews fallback:", error.message || `Status ${response.status}`);
+
+      // Try HackerNews as fallback
+      const hnResult = await fetchFromHackerNews(page, pageSize, category);
+      if (hnResult && hnResult.articles.length > 0) {
+        return NextResponse.json(hnResult);
+      }
+
       return NextResponse.json(getMockFallback(category, page, pageSize, all));
     }
 
@@ -225,9 +293,13 @@ export async function GET(request) {
         source: { name: article.source?.name || "Unknown Source" },
       }));
 
-    // If no valid articles after filtering, fall back to mock
+    // If no valid articles after filtering, try HackerNews then mock
     if (articles.length === 0) {
-      console.warn("NewsAPI returned no valid articles, falling back to mock data");
+      console.warn("NewsAPI returned no valid articles, trying HackerNews fallback");
+      const hnResult = await fetchFromHackerNews(page, pageSize, category);
+      if (hnResult && hnResult.articles.length > 0) {
+        return NextResponse.json(hnResult);
+      }
       return NextResponse.json(getMockFallback(category, page, pageSize, all));
     }
 
@@ -238,9 +310,17 @@ export async function GET(request) {
       pageSize,
       totalPages: !all ? Math.ceil((data.totalResults || articles.length) / pageSize) : undefined,
       isMock: false,
+      source: "newsapi",
     });
   } catch (error) {
-    console.warn("NewsAPI fetch failed, falling back to mock data:", error.message);
+    console.warn("NewsAPI fetch failed, trying HackerNews fallback:", error.message);
+
+    // Try HackerNews as fallback
+    const hnResult = await fetchFromHackerNews(page, pageSize, category);
+    if (hnResult && hnResult.articles.length > 0) {
+      return NextResponse.json(hnResult);
+    }
+
     return NextResponse.json(getMockFallback(category, page, pageSize, all));
   }
 }
