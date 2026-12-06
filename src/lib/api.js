@@ -152,7 +152,7 @@ const MOCK_NEWS_BY_CATEGORY = {
   ],
 };
 
-function getMockNews(category = "general", page = 1, pageSize = 5) {
+function getMockNews(category = "general", page = 1, pageSize = 9) {
   const articles = MOCK_NEWS_BY_CATEGORY[category] || MOCK_NEWS_BY_CATEGORY.general;
   const images = CATEGORY_MOCK_IMAGES[category] || CATEGORY_MOCK_IMAGES.general;
 
@@ -187,7 +187,7 @@ function getAllMockNews(category = "general") {
   };
 }
 
-const DEFAULT_PAGE_SIZE = 5;
+const DEFAULT_PAGE_SIZE = 9;
 const API_ROUTE = "/api/news";
 
 async function fetchFromApiRoute(params = {}) {

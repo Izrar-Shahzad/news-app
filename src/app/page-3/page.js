@@ -6,7 +6,7 @@ import Navbar from "@/components/Navbar";
 import NewsCard from "@/components/NewsCard";
 import Loading, { NewsCardSkeleton } from "@/components/Loading";
 import Error from "@/components/Error";
-import { fetchAllNews, CATEGORIES } from "@/lib/api";
+import { fetchNews, fetchAllNews, CATEGORIES } from "@/lib/api";
 
 const CATEGORY_LABELS = {
   general: "General",
@@ -29,9 +29,12 @@ function Page3Content() {
   const [error, setError] = useState(null);
   const [hasMore, setHasMore] = useState(true);
   const [isLoadingMore, setIsLoadingMore] = useState(false);
+  const [currentPage, setCurrentPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
+  const [totalResults, setTotalResults] = useState(0);
   const observerRef = useRef(null);
   const loadMoreRef = useRef(null);
-  const BATCH_SIZE = 5;
+  const BATCH_SIZE = 9;
 
   const loadInitialNews = useCallback(async () => {
     setIsLoading(true);
@@ -41,6 +44,7 @@ function Page3Content() {
       setArticles(data.articles);
       setDisplayedArticles(data.articles.slice(0, BATCH_SIZE));
       setHasMore(data.articles.length > BATCH_SIZE);
+      setTotalResults(data.totalResults);
     } catch (err) {
       setError("Failed to load news. Please try again.");
     } finally {
@@ -57,12 +61,15 @@ function Page3Content() {
 
     setIsLoadingMore(true);
     try {
-      await new Promise(resolve => setTimeout(resolve, 500));
+      const nextPage = currentPage + 1;
+      const data = await fetchNews(nextPage, BATCH_SIZE, category);
 
-      const nextBatch = articles.slice(displayedArticles.length, displayedArticles.length + BATCH_SIZE);
-      if (nextBatch.length > 0) {
-        setDisplayedArticles(prev => [...prev, ...nextBatch]);
-        setHasMore(displayedArticles.length + nextBatch.length < articles.length);
+      if (data.articles.length > 0) {
+        setDisplayedArticles(prev => [...prev, ...data.articles]);
+        setCurrentPage(nextPage);
+        setTotalPages(data.totalPages);
+        setTotalResults(data.totalResults);
+        setHasMore(nextPage < data.totalPages);
       } else {
         setHasMore(false);
       }
@@ -71,7 +78,7 @@ function Page3Content() {
     } finally {
       setIsLoadingMore(false);
     }
-  }, [articles, displayedArticles.length, hasMore, isLoadingMore]);
+  }, [currentPage, category, hasMore, isLoadingMore]);
 
   useEffect(() => {
     if (observerRef.current) {
@@ -107,7 +114,7 @@ function Page3Content() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col">
       <Navbar />
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-8">
+      <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-8">
         {/* Category Filter Bar */}
         <div className="mb-6 flex items-center gap-2 flex-wrap">
           <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Category:</span>

@@ -28,7 +28,7 @@ function Page1Content() {
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const pageSize = 5;
+  const pageSize = 9;
 
   const loadNews = async (page) => {
     setIsLoading(true);
@@ -71,7 +71,7 @@ function Page1Content() {
   return (
     <div className="min-h-screen bg-gray-50 dark:bg-gray-950 flex flex-col">
       <Navbar />
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 py-8">
+      <main className="flex-1 max-w-6xl mx-auto w-full px-4 py-8">
         {/* Category Filter Bar */}
         <div className="mb-6 flex items-center gap-2 flex-wrap">
           <span className="text-sm font-medium text-gray-600 dark:text-gray-400">Category:</span>

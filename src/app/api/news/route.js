@@ -2,7 +2,7 @@ import { NextResponse } from "next/server";
 
 const NEWS_API_BASE = "https://newsapi.org/v2";
 const HN_API_BASE = "https://hn.algolia.com/api/v1";
-const DEFAULT_PAGE_SIZE = 5;
+const DEFAULT_PAGE_SIZE = 9;
 
 // Mock data fallback - same as client-side
 const CATEGORY_MOCK_IMAGES = {
@@ -12,6 +12,10 @@ const CATEGORY_MOCK_IMAGES = {
     "https://picsum.photos/seed/news-general-3/800/450",
     "https://picsum.photos/seed/news-general-4/800/450",
     "https://picsum.photos/seed/news-general-5/800/450",
+    "https://picsum.photos/seed/news-general-6/800/450",
+    "https://picsum.photos/seed/news-general-7/800/450",
+    "https://picsum.photos/seed/news-general-8/800/450",
+    "https://picsum.photos/seed/news-general-9/800/450",
   ],
   technology: [
     "https://picsum.photos/seed/news-tech-1/800/450",
@@ -19,6 +23,10 @@ const CATEGORY_MOCK_IMAGES = {
     "https://picsum.photos/seed/news-tech-3/800/450",
     "https://picsum.photos/seed/news-tech-4/800/450",
     "https://picsum.photos/seed/news-tech-5/800/450",
+    "https://picsum.photos/seed/news-tech-6/800/450",
+    "https://picsum.photos/seed/news-tech-7/800/450",
+    "https://picsum.photos/seed/news-tech-8/800/450",
+    "https://picsum.photos/seed/news-tech-9/800/450",
   ],
   business: [
     "https://picsum.photos/seed/news-business-1/800/450",
@@ -26,6 +34,10 @@ const CATEGORY_MOCK_IMAGES = {
     "https://picsum.photos/seed/news-business-3/800/450",
     "https://picsum.photos/seed/news-business-4/800/450",
     "https://picsum.photos/seed/news-business-5/800/450",
+    "https://picsum.photos/seed/news-business-6/800/450",
+    "https://picsum.photos/seed/news-business-7/800/450",
+    "https://picsum.photos/seed/news-business-8/800/450",
+    "https://picsum.photos/seed/news-business-9/800/450",
   ],
   sports: [
     "https://picsum.photos/seed/news-sports-1/800/450",
@@ -33,6 +45,10 @@ const CATEGORY_MOCK_IMAGES = {
     "https://picsum.photos/seed/news-sports-3/800/450",
     "https://picsum.photos/seed/news-sports-4/800/450",
     "https://picsum.photos/seed/news-sports-5/800/450",
+    "https://picsum.photos/seed/news-sports-6/800/450",
+    "https://picsum.photos/seed/news-sports-7/800/450",
+    "https://picsum.photos/seed/news-sports-8/800/450",
+    "https://picsum.photos/seed/news-sports-9/800/450",
   ],
   health: [
     "https://picsum.photos/seed/news-health-1/800/450",
@@ -40,6 +56,10 @@ const CATEGORY_MOCK_IMAGES = {
     "https://picsum.photos/seed/news-health-3/800/450",
     "https://picsum.photos/seed/news-health-4/800/450",
     "https://picsum.photos/seed/news-health-5/800/450",
+    "https://picsum.photos/seed/news-health-6/800/450",
+    "https://picsum.photos/seed/news-health-7/800/450",
+    "https://picsum.photos/seed/news-health-8/800/450",
+    "https://picsum.photos/seed/news-health-9/800/450",
   ],
   science: [
     "https://picsum.photos/seed/news-science-1/800/450",
@@ -47,6 +67,10 @@ const CATEGORY_MOCK_IMAGES = {
     "https://picsum.photos/seed/news-science-3/800/450",
     "https://picsum.photos/seed/news-science-4/800/450",
     "https://picsum.photos/seed/news-science-5/800/450",
+    "https://picsum.photos/seed/news-science-6/800/450",
+    "https://picsum.photos/seed/news-science-7/800/450",
+    "https://picsum.photos/seed/news-science-8/800/450",
+    "https://picsum.photos/seed/news-science-9/800/450",
   ],
   entertainment: [
     "https://picsum.photos/seed/news-entertainment-1/800/450",
@@ -54,6 +78,10 @@ const CATEGORY_MOCK_IMAGES = {
     "https://picsum.photos/seed/news-entertainment-3/800/450",
     "https://picsum.photos/seed/news-entertainment-4/800/450",
     "https://picsum.photos/seed/news-entertainment-5/800/450",
+    "https://picsum.photos/seed/news-entertainment-6/800/450",
+    "https://picsum.photos/seed/news-entertainment-7/800/450",
+    "https://picsum.photos/seed/news-entertainment-8/800/450",
+    "https://picsum.photos/seed/news-entertainment-9/800/450",
   ],
 };
 
@@ -64,6 +92,10 @@ const MOCK_NEWS_BY_CATEGORY = {
     { id: "g3", title: "Stock Markets Hit Record Highs Amid Economic Recovery Optimism", description: "Major stock indices reached all-time highs as investors show confidence in the global economic recovery.", url: "#", publishedAt: "2024-01-15T08:45:00Z", source: { name: "Financial Times" }, category: "general" },
     { id: "g4", title: "New Study Reveals Benefits of Mediterranean Diet for Heart Health", description: "A comprehensive study spanning 10 years confirms the Mediterranean diet significantly reduces cardiovascular disease risk.", url: "#", publishedAt: "2024-01-15T07:30:00Z", source: { name: "Health Journal" }, category: "general" },
     { id: "g5", title: "Space Agency Successfully Launches Mission to Explore Distant Asteroid", description: "The spacecraft will study the composition of a near-Earth asteroid to better understand the early solar system.", url: "#", publishedAt: "2024-01-15T06:20:00Z", source: { name: "Space Today" }, category: "general" },
+    { id: "g6", title: "Renewable Energy Surges Past Fossil Fuels in Global Capacity", description: "Solar and wind installations hit record highs as costs continue to plummet worldwide.", url: "#", publishedAt: "2024-01-15T05:10:00Z", source: { name: "Energy Weekly" }, category: "general" },
+    { id: "g7", title: "Major Cities Announce Car-Free Zones to Combat Air Pollution", description: "Urban planners redesign city centers prioritizing pedestrians, cyclists, and public transit.", url: "#", publishedAt: "2024-01-15T04:00:00Z", source: { name: "Urban Times" }, category: "general" },
+    { id: "g8", title: "Global Education Initiative Launches Free Digital Learning Platform", description: "Partnership between governments and tech companies brings quality education to underserved regions.", url: "#", publishedAt: "2024-01-15T03:30:00Z", source: { name: "Education News" }, category: "general" },
+    { id: "g9", title: "International Space Station Welcomes First Commercial Research Module", description: "Private companies begin conducting experiments in low Earth orbit alongside government agencies.", url: "#", publishedAt: "2024-01-15T02:15:00Z", source: { name: "Space Journal" }, category: "general" },
   ],
   technology: [
     { id: "t1", title: "AI Model Achieves Human-Level Reasoning in New Benchmark", description: "Researchers announce a breakthrough in large language model capabilities with implications for automation.", url: "#", publishedAt: "2024-01-15T10:30:00Z", source: { name: "AI Weekly" }, category: "technology" },
@@ -71,6 +103,10 @@ const MOCK_NEWS_BY_CATEGORY = {
     { id: "t3", title: "Major Chip Manufacturer Unveils 2nm Process Technology", description: "Next-generation semiconductor process promises significant performance and efficiency gains.", url: "#", publishedAt: "2024-01-15T08:45:00Z", source: { name: "Semiconductor News" }, category: "technology" },
     { id: "t4", title: "Open Source Framework Revolutionizes Edge Computing Deployment", description: "New toolkit simplifies deploying AI models on resource-constrained devices worldwide.", url: "#", publishedAt: "2024-01-15T07:30:00Z", source: { name: "DevOps Weekly" }, category: "technology" },
     { id: "t5", title: "Brain-Computer Interface Enables Thought-to-Text Communication", description: "Clinical trial shows paralyzed patients can communicate at near-normal speeds using neural implants.", url: "#", publishedAt: "2024-01-15T06:20:00Z", source: { name: "NeuroTech Journal" }, category: "technology" },
+    { id: "t6", title: "Autonomous Driving System Receives Regulatory Approval in Major Markets", description: "Level 4 self-driving technology cleared for public roads in multiple countries.", url: "#", publishedAt: "2024-01-15T05:10:00Z", source: { name: "Auto Tech" }, category: "technology" },
+    { id: "t7", title: "New Battery Chemistry Doubles Energy Density for Electric Vehicles", description: "Solid-state breakthrough could extend EV range to 600+ miles on a single charge.", url: "#", publishedAt: "2024-01-15T04:00:00Z", source: { name: "Battery Tech" }, category: "technology" },
+    { id: "t8", title: "Decentralized Identity Standard Gains Adoption Across Tech Giants", description: "Users gain control over personal data with new open protocol for digital identity.", url: "#", publishedAt: "2024-01-15T03:30:00Z", source: { name: "Web Standards" }, category: "technology" },
+    { id: "t9", title: "AI-Powered Drug Discovery Platform Identifies Promising Cancer Treatment", description: "Machine learning screens millions of compounds in weeks instead of years.", url: "#", publishedAt: "2024-01-15T02:15:00Z", source: { name: "BioTech News" }, category: "technology" },
   ],
   business: [
     { id: "b1", title: "Federal Reserve Signals Potential Rate Cuts in Coming Months", description: "Central bank officials indicate cooling inflation may allow for monetary policy easing.", url: "#", publishedAt: "2024-01-15T10:30:00Z", source: { name: "Market Watch" }, category: "business" },
@@ -78,6 +114,10 @@ const MOCK_NEWS_BY_CATEGORY = {
     { id: "b3", title: "Startup Valuations Rebound as Venture Capital Returns to Market", description: "Q1 funding data shows renewed investor confidence in early-stage technology companies.", url: "#", publishedAt: "2024-01-15T08:45:00Z", source: { name: "VC Insider" }, category: "business" },
     { id: "b4", title: "Global Supply Chain Resilience Improves After Pandemic Disruptions", description: "New logistics networks and inventory strategies reduce delivery times and costs.", url: "#", publishedAt: "2024-01-15T07:30:00Z", source: { name: "Logistics Today" }, category: "business" },
     { id: "b5", title: "Corporate Earnings Exceed Expectations Across Multiple Sectors", description: "Strong quarterly results drive market optimism despite macroeconomic headwinds.", url: "#", publishedAt: "2024-01-15T06:20:00Z", source: { name: "Earnings Report" }, category: "business" },
+    { id: "b6", title: "Green Bond Issuance Hits Record High as Climate Finance Accelerates", description: "Investors pour capital into sustainability-linked financial instruments.", url: "#", publishedAt: "2024-01-15T05:10:00Z", source: { name: "Finance Weekly" }, category: "business" },
+    { id: "b7", title: "Remote Work Policies Become Permanent for Majority of Fortune 500", description: "Hybrid models reshape commercial real estate and urban economies worldwide.", url: "#", publishedAt: "2024-01-15T04:00:00Z", source: { name: "Workplace Report" }, category: "business" },
+    { id: "b8", title: "Emerging Markets Lead Global Economic Growth Projections for 2024", description: "India, Southeast Asia, and Africa outpace developed economies in GDP forecasts.", url: "#", publishedAt: "2024-01-15T03:30:00Z", source: { name: "Global Economics" }, category: "business" },
+    { id: "b9", title: "Carbon Credit Markets Standardize with New International Framework", description: "Unified verification system brings transparency to voluntary carbon trading.", url: "#", publishedAt: "2024-01-15T02:15:00Z", source: { name: "Climate Finance" }, category: "business" },
   ],
   sports: [
     { id: "s1", title: "Championship Finals Set Record Viewership Numbers Globally", description: "Historic matchup draws unprecedented audience across streaming and broadcast platforms.", url: "#", publishedAt: "2024-01-15T10:30:00Z", source: { name: "Sports Network" }, category: "sports" },
@@ -85,6 +125,10 @@ const MOCK_NEWS_BY_CATEGORY = {
     { id: "s3", title: "Star Athlete Signs Record-Breaking Contract Extension", description: "Multi-year deal worth over $500M sets new benchmark for professional sports salaries.", url: "#", publishedAt: "2024-01-15T08:45:00Z", source: { name: "Athlete Central" }, category: "sports" },
     { id: "s4", title: "Women's League Secures Landmark Broadcasting Agreement", description: "Multi-platform deal ensures unprecedented coverage and revenue sharing for players.", url: "#", publishedAt: "2024-01-15T07:30:00Z", source: { name: "Women's Sports" }, category: "sports" },
     { id: "s5", title: "Technology Transforms Training with AI-Powered Analytics", description: "Teams adopt machine learning systems to optimize performance and prevent injuries.", url: "#", publishedAt: "2024-01-15T06:20:00Z", source: { name: "Sports Science" }, category: "sports" },
+    { id: "s6", title: "New Stadium Design Sets Sustainability Standard for Future Venues", description: "Solar-powered, zero-waste arena generates more energy than it consumes.", url: "#", publishedAt: "2024-01-15T05:10:00Z", source: { name: "Venue News" }, category: "sports" },
+    { id: "s7", title: "Esports Championship Prize Pool Surpasses Traditional Sports Events", description: "Competitive gaming continues mainstream ascent with record-breaking viewership.", url: "#", publishedAt: "2024-01-15T04:00:00Z", source: { name: "Esports Weekly" }, category: "sports" },
+    { id: "s8", title: "Adaptive Sports Programs Expand Access for Athletes with Disabilities", description: "Innovative equipment and inclusive policies create new competitive opportunities.", url: "#", publishedAt: "2024-01-15T03:30:00Z", source: { name: "Adaptive Sports" }, category: "sports" },
+    { id: "s9", title: "Sports Science Breakthrough Extends Peak Performance Window for Athletes", description: "Personalized recovery protocols add years to professional careers.", url: "#", publishedAt: "2024-01-15T02:15:00Z", source: { name: "Performance Lab" }, category: "sports" },
   ],
   health: [
     { id: "h1", title: "Gene Therapy Shows Promise for Previously Incurable Disease", description: "Clinical trial results demonstrate significant improvement in patient outcomes.", url: "#", publishedAt: "2024-01-15T10:30:00Z", source: { name: "Medical Breakthroughs" }, category: "health" },
@@ -92,6 +136,10 @@ const MOCK_NEWS_BY_CATEGORY = {
     { id: "h3", title: "New Vaccine Platform Enables Rapid Response to Emerging Variants", description: "Modular technology reduces development timeline from years to months for future threats.", url: "#", publishedAt: "2024-01-15T08:45:00Z", source: { name: "Vaccine Research" }, category: "health" },
     { id: "h4", title: "Personalized Nutrition Plans Based on Microbiome Analysis Launch", description: "At-home testing kits provide dietary recommendations tailored to individual gut health.", url: "#", publishedAt: "2024-01-15T07:30:00Z", source: { name: "Nutrition Science" }, category: "health" },
     { id: "h5", title: "Telemedicine Adoption Permanently Reshapes Healthcare Delivery", description: "Post-pandemic data shows sustained preference for virtual consultations across demographics.", url: "#", publishedAt: "2024-01-15T06:20:00Z", source: { name: "Health IT News" }, category: "health" },
+    { id: "h6", title: "CRISPR Treatment Cures Genetic Blood Disorder in Clinical Trial", description: "First in vivo gene editing therapy shows durable remission for sickle cell disease.", url: "#", publishedAt: "2024-01-15T05:10:00Z", source: { name: "Gene Therapy" }, category: "health" },
+    { id: "h7", title: "AI Diagnostic Tool Detects Cancer Years Before Symptoms Appear", description: "Machine learning analyzes blood biomarkers for early intervention opportunities.", url: "#", publishedAt: "2024-01-15T04:00:00Z", source: { name: "Oncology Today" }, category: "health" },
+    { id: "h8", title: "Global Life Expectancy Rises as Child Mortality Reaches Historic Low", description: "Public health investments and medical advances drive demographic gains worldwide.", url: "#", publishedAt: "2024-01-15T03:30:00Z", source: { name: "WHO Report" }, category: "health" },
+    { id: "h9", title: "Wearable Health Monitor Predicts Heart Attack Risk with 95% Accuracy", description: "Continuous biometric tracking enables preventive cardiology at scale.", url: "#", publishedAt: "2024-01-15T02:15:00Z", source: { name: "Cardiology News" }, category: "health" },
   ],
   science: [
     { id: "sc1", title: "James Webb Telescope Discovers Earth-Like Exoplanet Atmosphere", description: "Spectroscopic analysis reveals water vapor and potential biosignatures in habitable zone.", url: "#", publishedAt: "2024-01-15T10:30:00Z", source: { name: "Astronomy Today" }, category: "science" },
@@ -99,6 +147,10 @@ const MOCK_NEWS_BY_CATEGORY = {
     { id: "sc3", title: "CRISPR Gene Editing Cures Genetic Disorder in Human Trials", description: "First in vivo treatment shows durable correction of disease-causing mutation.", url: "#", publishedAt: "2024-01-15T08:45:00Z", source: { name: "Genetics Journal" }, category: "science" },
     { id: "sc4", title: "Deep Ocean Exploration Reveals Hundreds of New Species", description: "Autonomous submersibles map uncharted ecosystems at extreme depths.", url: "#", publishedAt: "2024-01-15T07:30:00Z", source: { name: "Marine Biology" }, category: "science" },
     { id: "sc5", title: "Quantum Entanglement Demonstrated Over Record Distance", description: "Satellite-based experiment extends quantum communication range for secure networks.", url: "#", publishedAt: "2024-01-15T06:20:00Z", source: { name: "Quantum Physics" }, category: "science" },
+    { id: "sc6", title: "Mars Rover Discovers Evidence of Ancient Microbial Life", description: "Sedimentary samples contain organic molecules consistent with past biology.", url: "#", publishedAt: "2024-01-15T05:10:00Z", source: { name: "Planetary Science" }, category: "science" },
+    { id: "sc7", title: "Room-Temperature Superconductor Claimed in Replicable Experiment", description: "New material eliminates electrical resistance without extreme cooling.", url: "#", publishedAt: "2024-01-15T04:00:00Z", source: { name: "Condensed Matter" }, category: "science" },
+    { id: "sc8", title: "Gravitational Wave Observatory Detects Black Hole Merger", description: "Spacetime ripples confirm Einstein's predictions with unprecedented precision.", url: "#", publishedAt: "2024-01-15T03:30:00Z", source: { name: "Astrophysics" }, category: "science" },
+    { id: "sc9", title: "Synthetic Biology Creates Self-Replicating Artificial Cells", description: "Bottom-up approach to life blurs line between chemistry and biology.", url: "#", publishedAt: "2024-01-15T02:15:00Z", source: { name: "Synthetic Bio" }, category: "science" },
   ],
   entertainment: [
     { id: "e1", title: "Streaming Platform Announces Massive Investment in Original Content", description: "$20B budget greenlights hundreds of new series and films for global audiences.", url: "#", publishedAt: "2024-01-15T10:30:00Z", source: { name: "Entertainment Weekly" }, category: "entertainment" },
@@ -106,10 +158,14 @@ const MOCK_NEWS_BY_CATEGORY = {
     { id: "e3", title: "Music Industry Revenues Surpass Pre-Pandemic Levels", description: "Streaming growth and live event recovery drive historic financial performance.", url: "#", publishedAt: "2024-01-15T08:45:00Z", source: { name: "Music Business" }, category: "entertainment" },
     { id: "e4", title: "Award Season Controversy Sparks Industry-Wide Reform Movement", description: "Calls for transparency and diversity reshape nomination and voting processes.", url: "#", publishedAt: "2024-01-15T07:30:00Z", source: { name: "Hollywood Reporter" }, category: "entertainment" },
     { id: "e5", title: "Virtual Reality Concert Platform Launches with Major Artists", description: "Immersive experiences offer new revenue streams and global fan engagement.", url: "#", publishedAt: "2024-01-15T06:20:00Z", source: { name: "VR Entertainment" }, category: "entertainment" },
+    { id: "e6", title: "Independent Film Studio Wins Major Awards with Micro-Budget Production", description: "Creative storytelling triumphs over spectacle in critically acclaimed drama.", url: "#", publishedAt: "2024-01-15T05:10:00Z", source: { name: "Indie Cinema" }, category: "entertainment" },
+    { id: "e7", title: "Video Game Adaptation Becomes Highest-Rated Series of the Year", description: "Faithful translation of beloved franchise wins over critics and fans alike.", url: "#", publishedAt: "2024-01-15T04:00:00Z", source: { name: "Gaming Culture" }, category: "entertainment" },
+    { id: "e8", title: "AI-Generated Art Wins Prestigious Photography Competition", description: "Debate erupts over creativity, authorship, and the future of visual arts.", url: "#", publishedAt: "2024-01-15T03:30:00Z", source: { name: "Art World" }, category: "entertainment" },
+    { id: "e9", title: "Global Streaming Subscribers Surpass 2 Billion Milestone", description: "Digital entertainment becomes primary media consumption format worldwide.", url: "#", publishedAt: "2024-01-15T02:15:00Z", source: { name: "Media Analytics" }, category: "entertainment" },
   ],
 };
 
-function getMockNews(category = "general", page = 1, pageSize = 5) {
+function getMockNews(category = "general", page = 1, pageSize = 9) {
   const articles = MOCK_NEWS_BY_CATEGORY[category] || MOCK_NEWS_BY_CATEGORY.general;
   const images = CATEGORY_MOCK_IMAGES[category] || CATEGORY_MOCK_IMAGES.general;
 
@@ -158,13 +214,14 @@ function hashCode(str) {
  * Fetch real live news from HackerNews Algolia API
  * Maps HN stories to our standard article format
  */
-async function fetchFromHackerNews(page = 1, pageSize = 5, category = "general") {
+async function fetchFromHackerNews(page = 1, pageSize = 9, category = "general") {
   try {
     // Use search_by_date for most recent stories
+    // Algolia uses 0-based page index
     const endpoint = `${HN_API_BASE}/search_by_date`;
     const params = new URLSearchParams({
       tags: "story",
-      page: (page - 1).toString(),
+      page: (page - 1).toString(), // 0-based for Algolia
       hitsPerPage: pageSize.toString(),
     });
 
@@ -251,7 +308,7 @@ export async function GET(request) {
       params.page = page.toString();
       params.pageSize = pageSize.toString();
     } else {
-      params.pageSize = "20";
+      params.pageSize = "50"; // Increased for larger fetch
     }
 
     // NewsAPI.org: omit category param for general, otherwise use specific category
