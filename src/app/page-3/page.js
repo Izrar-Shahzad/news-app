@@ -6,7 +6,7 @@ import Navbar from "@/components/Navbar";
 import NewsCard from "@/components/NewsCard";
 import Loading, { NewsCardSkeleton } from "@/components/Loading";
 import Error from "@/components/Error";
-import { fetchNews, fetchAllNews, CATEGORIES } from "@/lib/api";
+import { fetchNews, CATEGORIES } from "@/lib/api";
 
 const CATEGORY_LABELS = {
   general: "General",
@@ -18,12 +18,14 @@ const CATEGORY_LABELS = {
   entertainment: "Entertainment",
 };
 
+const MAX_PAGES = 10;
+const PAGE_SIZE = 9;
+
 function Page3Content() {
   const searchParams = useSearchParams();
   const router = useRouter();
   const category = searchParams.get("category") || "general";
 
-  const [articles, setArticles] = useState([]);
   const [displayedArticles, setDisplayedArticles] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
@@ -34,17 +36,22 @@ function Page3Content() {
   const [totalResults, setTotalResults] = useState(0);
   const observerRef = useRef(null);
   const loadMoreRef = useRef(null);
-  const BATCH_SIZE = 9;
+  const seenIdsRef = useRef(new Set()); // Track seen article IDs to prevent duplicates
 
   const loadInitialNews = useCallback(async () => {
     setIsLoading(true);
     setError(null);
+    seenIdsRef.current.clear();
     try {
-      const data = await fetchAllNews(category);
-      setArticles(data.articles);
-      setDisplayedArticles(data.articles.slice(0, BATCH_SIZE));
-      setHasMore(data.articles.length > BATCH_SIZE);
+      const data = await fetchNews(1, PAGE_SIZE, category);
+      const articles = data.articles.filter(a => !seenIdsRef.current.has(a.id));
+      articles.forEach(a => seenIdsRef.current.add(a.id));
+
+      setDisplayedArticles(articles);
+      setCurrentPage(1);
+      setTotalPages(Math.min(data.totalPages, MAX_PAGES));
       setTotalResults(data.totalResults);
+      setHasMore(articles.length > 0 && 1 < Math.min(data.totalPages, MAX_PAGES));
     } catch (err) {
       setError("Failed to load news. Please try again.");
     } finally {
@@ -59,27 +66,39 @@ function Page3Content() {
   const loadMore = useCallback(async () => {
     if (isLoadingMore || !hasMore) return;
 
+    const nextPage = currentPage + 1;
+    if (nextPage > MAX_PAGES) {
+      setHasMore(false);
+      return;
+    }
+
     setIsLoadingMore(true);
     try {
-      const nextPage = currentPage + 1;
-      const data = await fetchNews(nextPage, BATCH_SIZE, category);
+      const data = await fetchNews(nextPage, PAGE_SIZE, category);
 
-      if (data.articles.length > 0) {
-        setDisplayedArticles(prev => [...prev, ...data.articles]);
+      // Filter out duplicates
+      const newArticles = data.articles.filter(a => !seenIdsRef.current.has(a.id));
+      newArticles.forEach(a => seenIdsRef.current.add(a.id));
+
+      if (newArticles.length > 0) {
+        setDisplayedArticles(prev => [...prev, ...newArticles]);
         setCurrentPage(nextPage);
-        setTotalPages(data.totalPages);
+        setTotalPages(Math.min(data.totalPages, MAX_PAGES));
         setTotalResults(data.totalResults);
-        setHasMore(nextPage < data.totalPages);
+        // hasMore: more pages available AND we haven't hit MAX_PAGES
+        setHasMore(nextPage < Math.min(data.totalPages, MAX_PAGES));
       } else {
         setHasMore(false);
       }
     } catch (err) {
       setError("Failed to load more articles.");
+      setHasMore(false);
     } finally {
       setIsLoadingMore(false);
     }
   }, [currentPage, category, hasMore, isLoadingMore]);
 
+  // IntersectionObserver for infinite scroll
   useEffect(() => {
     if (observerRef.current) {
       observerRef.current.disconnect();
@@ -164,7 +183,7 @@ function Page3Content() {
                 </div>
               )}
 
-              {/* Load more trigger element */}
+              {/* Load more trigger element for IntersectionObserver */}
               <div ref={loadMoreRef} className="col-span-full">
                 {isLoadingMore && (
                   <Loading message="Loading more articles..." />
@@ -177,7 +196,7 @@ function Page3Content() {
               </div>
             </div>
 
-            {/* Fallback manual load button for accessibility */}
+            {/* Fallback manual Load More button for accessibility */}
             {hasMore && !isLoadingMore && (
               <div className="text-center mt-8">
                 <button
@@ -187,6 +206,13 @@ function Page3Content() {
                   Load More Articles
                 </button>
               </div>
+            )}
+
+            {/* Progress indicator */}
+            {displayedArticles.length > 0 && (
+              <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-4">
+                Showing {displayedArticles.length} of {totalResults.toLocaleString()} articles
+              </p>
             )}
           </>
         )}

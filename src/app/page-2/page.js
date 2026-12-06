@@ -18,7 +18,9 @@ const CATEGORY_LABELS = {
   entertainment: "Entertainment",
 };
 
-const MAX_VISIBLE_PAGES = 7; // Cap visible page numbers
+const MAX_PAGES = 10; // Cap total pages
+const PAGE_SIZE = 9;
+const MAX_VISIBLE_PAGES = 5; // Max page buttons visible
 
 function Page2Content() {
   const searchParams = useSearchParams();
@@ -31,16 +33,19 @@ function Page2Content() {
   const [totalResults, setTotalResults] = useState(0);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
-  const pageSize = 9;
 
   const loadNews = async (page) => {
     setIsLoading(true);
     setError(null);
     try {
-      const data = await fetchNews(page, pageSize, category);
+      const data = await fetchNews(page, PAGE_SIZE, category);
+
+      // Clamp totalPages to max 10
+      const clampedTotalPages = Math.min(Math.max(1, Math.ceil(data.totalResults / PAGE_SIZE)), MAX_PAGES);
+
       setArticles(data.articles);
-      setTotalPages(data.totalPages);
-      setTotalResults(data.totalResults);
+      setTotalPages(clampedTotalPages);
+      setTotalResults(Math.min(data.totalResults, MAX_PAGES * PAGE_SIZE));
       setCurrentPage(page);
     } catch (err) {
       setError("Failed to load news. Please try again.");
@@ -60,7 +65,7 @@ function Page2Content() {
     router.push(`/page-2?${params.toString()}`);
   };
 
-  // Generate paginated page numbers with ellipsis
+  // Generate paginated page numbers with ellipsis - max 5 visible pages
   const getPageNumbers = () => {
     const total = totalPages;
     if (total <= MAX_VISIBLE_PAGES) {
@@ -71,7 +76,7 @@ function Page2Content() {
     const half = Math.floor(MAX_VISIBLE_PAGES / 2);
 
     if (currentPage <= half + 1) {
-      // Near start: 1, 2, 3, 4, 5, ..., total
+      // Near start: 1, 2, 3, 4, ..., total
       for (let i = 1; i <= MAX_VISIBLE_PAGES - 1; i++) {
         pages.push(i);
       }
@@ -85,10 +90,10 @@ function Page2Content() {
         pages.push(i);
       }
     } else {
-      // Middle: 1, ..., current-2, current-1, current, current+1, current+2, ..., total
+      // Middle: 1, ..., current-1, current, current+1, ..., total
       pages.push(1);
       pages.push("...");
-      for (let i = currentPage - half + 1; i <= currentPage + half - 1; i++) {
+      for (let i = currentPage - 1; i <= currentPage + 1; i++) {
         pages.push(i);
       }
       pages.push("...");
@@ -198,7 +203,7 @@ function Page2Content() {
 
             {totalResults > 0 && (
               <p className="text-center text-sm text-gray-500 dark:text-gray-400 mt-4">
-                Showing {((currentPage - 1) * pageSize) + 1}–{Math.min(currentPage * pageSize, totalResults)} of {totalResults.toLocaleString()} results
+                Showing {((currentPage - 1) * PAGE_SIZE) + 1}–{Math.min(currentPage * PAGE_SIZE, totalResults)} of {totalResults.toLocaleString()} results
               </p>
             )}
           </>

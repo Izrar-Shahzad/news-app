@@ -3,6 +3,29 @@ import { NextResponse } from "next/server";
 const NEWS_API_BASE = "https://newsapi.org/v2";
 const HN_API_BASE = "https://hn.algolia.com/api/v1";
 const DEFAULT_PAGE_SIZE = 9;
+const MAX_TOTAL_RESULTS = 90; // Cap totalResults so max pages = 10
+
+// Curated Unsplash editorial/news photos for HackerNews articles
+const HACKERNEWS_UNSPLASH_IMAGES = [
+  "https://images.unsplash.com/photo-1504711434969-e33886168f5c?w=800&h=450&fit=crop", // Newspapers
+  "https://images.unsplash.com/photo-1495020689067-958852a7765e?w=800&h=450&fit=crop", // News stack
+  "https://images.unsplash.com/photo-1517694712202-14dd9538aa97?w=800&h=450&fit=crop", // City night
+  "https://images.unsplash.com/photo-1488190211105-8b0e65b80b4e?w=800&h=450&fit=crop", // Technology
+  "https://images.unsplash.com/photo-1551288049-bebda4e38f71?w=800&h=450&fit=crop", // Data center
+  "https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=800&h=450&fit=crop", // Code
+  "https://images.unsplash.com/photo-1531482615713-2afd69de0c85?w=800&h=450&fit=crop", // Abstract tech
+  "https://images.unsplash.com/photo-1518770660439-4636190af475?w=800&h=450&fit=crop", // Circuit board
+  "https://images.unsplash.com/photo-1526374965328-7f61d4dc18c5?w=800&h=450&fit=crop", // Office
+  "https://images.unsplash.com/photo-1522071820081-009f0129c71c?w=800&h=450&fit=crop", // Business
+  "https://images.unsplash.com/photo-1461896836934-ffe607ba8211?w=800&h=450&fit=crop", // Sports
+  "https://images.unsplash.com/photo-1576091160399-112ba8d25d1d?w=800&h=450&fit=crop", // Health
+  "https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=800&h=450&fit=crop", // Science
+  "https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?w=800&h=450&fit=crop", // Entertainment
+  "https://images.unsplash.com/photo-1507003211169-0a1dd7228f2d?w=800&h=450&fit=crop", // Globe
+  "https://images.unsplash.com/photo-1516321318423-f06f85e504b3?w=800&h=450&fit=crop", // Journalism
+  "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?w=800&h=450&fit=crop", // Books/library
+  "https://images.unsplash.com/photo-1486312338219-ce68d2c6f44d?w=800&h=450&fit=crop", // Sky/clouds
+];
 
 // Mock data fallback - same as client-side
 const CATEGORY_MOCK_IMAGES = {
@@ -178,10 +201,10 @@ function getMockNews(category = "general", page = 1, pageSize = 9) {
 
   return {
     articles: pageArticles,
-    totalResults: articles.length,
+    totalResults: Math.min(articles.length, MAX_TOTAL_RESULTS),
     page,
     pageSize,
-    totalPages: Math.ceil(articles.length / pageSize),
+    totalPages: Math.min(Math.ceil(Math.min(articles.length, MAX_TOTAL_RESULTS) / pageSize), 10),
     isMock: true,
   };
 }
@@ -195,7 +218,7 @@ function getAllMockNews(category = "general") {
       ...article,
       urlToImage: images[index % images.length],
     })),
-    totalResults: articles.length,
+    totalResults: Math.min(articles.length, MAX_TOTAL_RESULTS),
     isMock: true,
   };
 }
@@ -212,7 +235,7 @@ function hashCode(str) {
 
 /**
  * Fetch real live news from HackerNews Algolia API
- * Maps HN stories to our standard article format
+ * Maps HN stories to our standard article format with Unsplash images
  */
 async function fetchFromHackerNews(page = 1, pageSize = 9, category = "general") {
   try {
@@ -239,24 +262,35 @@ async function fetchFromHackerNews(page = 1, pageSize = 9, category = "general")
     // Filter stories with titles and URLs
     const validHits = hits.filter(hit => hit.title && hit.url);
 
-    const articles = validHits.map((hit, index) => ({
-      id: hit.objectID || hashCode(hit.url || hit.title),
-      title: hit.title,
-      description: hit.story_text
-        ? hit.story_text.slice(0, 200) + (hit.story_text.length > 200 ? "..." : "")
-        : "Hacker News story - click to read more",
-      url: hit.url,
-      urlToImage: null, // HN doesn't provide images
-      publishedAt: hit.created_at,
-      source: { name: "Hacker News" },
-    }));
+    const articles = validHits.map((hit, index) => {
+      // Assign distinct Unsplash image based on article index
+      const imageIndex = (index + (page - 1) * pageSize) % HACKERNEWS_UNSPLASH_IMAGES.length;
+
+      // Strip HTML tags from description
+      let description = hit.story_text
+        ? hit.story_text.replace(/<[^>]*>/g, '').slice(0, 200) + (hit.story_text.length > 200 ? "..." : "")
+        : "Hacker News story - click to read more";
+
+      return {
+        id: hit.objectID || hashCode(hit.url || hit.title),
+        title: hit.title,
+        description,
+        url: hit.url,
+        urlToImage: HACKERNEWS_UNSPLASH_IMAGES[imageIndex],
+        publishedAt: hit.created_at,
+        source: { name: "Hacker News" },
+      };
+    });
+
+    // Cap totalResults to MAX_TOTAL_RESULTS for consistent pagination
+    const cappedTotal = Math.min(data.nbHits || articles.length, MAX_TOTAL_RESULTS);
 
     return {
       articles,
-      totalResults: data.nbHits || articles.length,
+      totalResults: cappedTotal,
       page,
       pageSize,
-      totalPages: Math.ceil((data.nbHits || articles.length) / pageSize),
+      totalPages: Math.min(Math.ceil(cappedTotal / pageSize), 10),
       isMock: false,
       source: "hackernews",
     };
@@ -343,7 +377,7 @@ export async function GET(request) {
       .map((article, index) => ({
         id: article.url ? hashCode(article.url) : index,
         title: article.title || "Untitled Article",
-        description: article.description || "No description available.",
+        description: (article.description || "No description available.").replace(/<[^>]*>/g, ''),
         url: article.url || "#",
         urlToImage: article.urlToImage,
         publishedAt: article.publishedAt || new Date().toISOString(),
@@ -360,12 +394,15 @@ export async function GET(request) {
       return NextResponse.json(getMockFallback(category, page, pageSize, all));
     }
 
+    // Cap totalResults to MAX_TOTAL_RESULTS
+    const cappedTotal = Math.min(data.totalResults || articles.length, MAX_TOTAL_RESULTS);
+
     return NextResponse.json({
       articles,
-      totalResults: data.totalResults || articles.length,
+      totalResults: cappedTotal,
       page,
       pageSize,
-      totalPages: !all ? Math.ceil((data.totalResults || articles.length) / pageSize) : undefined,
+      totalPages: !all ? Math.min(Math.ceil(cappedTotal / pageSize), 10) : undefined,
       isMock: false,
       source: "newsapi",
     });
